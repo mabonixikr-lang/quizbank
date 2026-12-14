@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arabic Fruit Camera</title>
+<title>Arabic Vegetable Game</title>
 <style>
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, sans-serif; background:#10231a; color:#fff; text-align:center; padding:16px; }
@@ -22,11 +22,11 @@
 </head>
 <body>
 <div class="stage">
-  <h1 dir="rtl" lang="ar">كَامِيرَا الْفَوَاكِه 🍎</h1>
+  <h1 dir="rtl" lang="ar">لُعْبَةُ الْخُضْرَوَات 🥕</h1>
   <video id="video" autoplay playsinline muted></video>
   <div class="card">
     <div id="arabic" lang="ar" dir="rtl">؟</div>
-    <div id="english">Show a fruit to the camera</div>
+    <div id="english">Show a vegetable to the camera</div>
   </div>
   <button id="start">▶ Start camera</button>
   <button id="flip" disabled>🔄 Switch camera</button>
@@ -37,8 +37,8 @@
   <p id="voiceNote"></p>
   <div id="teach" class="card" hidden>
     <b>Teach mode (works without the AI model)</b>
-    <p>1. Choose "No fruit", point at the empty background and press Teach.<br>
-       2. Choose a fruit, hold it in the middle of the picture and press Teach.</p>
+    <p>1. Choose "No vegetable", point at the empty background and press Teach.<br>
+       2. Choose a vegetable, hold it in the middle of the picture and press Teach.</p>
     <select id="pick"></select>
     <button id="learn">📸 Teach</button>
     <button id="forget">🗑 Forget all</button>
@@ -49,18 +49,18 @@
 <script type="module">
 let RawImage;          // the AI library is loaded later, so a failed download cannot stop the game
 
-// [English, Arabic, emoji] — add more fruits here
-const FRUITS = [
-  ['apple','تُفَّاحَة','🍎'], ['banana','مَوْز','🍌'], ['orange','بُرْتُقَال','🍊'],
-  ['mango','مَانْجُو','🥭'], ['bunch of grapes','عِنَب','🍇'], ['watermelon','بِطِّيخ','🍉'],
-  ['pineapple','أَنَانَاس','🍍'], ['strawberry','فَرَاوِلَة','🍓'], ['pomegranate','رُمَّان','🔴'],
-  ['papaya','بَابَايَا','🟠'], ['guava','جَوَافَة','🟢'], ['lemon','لَيْمُون','🍋'],
-  ['pear','كُمَّثْرَى','🍐'], ['peach','خَوْخ','🍑'], ['cherry','كَرَز','🍒'],
-  ['kiwi fruit','كِيوِي','🥝'], ['coconut','جَوْزُ الْهِنْد','🥥'], ['date fruit','تَمْر','🌴'],
-  ['fig fruit','تِين','🟣'], ['avocado','أَفُوكَادُو','🥑'], ['muskmelon','شَمَّام','🍈'],
-  ['plum','بَرْقُوق','🟣'], ['jackfruit','جَاك فْرُوت','🟡'], ['custard apple','قِشْطَة','🟢']
+// [English, Arabic, emoji] — add more vegetables here
+const VEGETABLES = [
+  ['tomato','طَمَاطِم','🍅'], ['potato','بَطَاطِس','🥔'], ['onion','بَصَل','🧅'],
+  ['garlic','ثُوم','🧄'], ['carrot','جَزَر','🥕'], ['cucumber','خِيَار','🥒'],
+  ['eggplant','بَاذِنْجَان','🍆'], ['cabbage','مَلْفُوف','🥬'], ['cauliflower','قَرْنَبِيط','🥦'],
+  ['okra','بَامِيَة','🌿'], ['green chilli','فِلْفِل حَارّ','🌶️'], ['bell pepper','فِلْفِل رُومِيّ','🫑'],
+  ['pumpkin','يَقْطِين','🎃'], ['spinach','سَبَانِخ','🥬'], ['beetroot','شَمَنْدَر','🟣'],
+  ['radish','فُجْل','⚪'], ['green bean','فَاصُولِيَا خَضْرَاء','🫛'], ['pea pod','بَازِلَّاء','🫛'],
+  ['ginger root','زَنْجَبِيل','🫚'], ['ear of corn','ذُرَة','🌽'], ['bitter gourd','قَرْع مُرّ','🥒'],
+  ['coriander leaves','كُزْبَرَة','🌿'], ['sweet potato','بَطَاطَا حُلْوَة','🍠'], ['broccoli','بْرُوكْلِي','🥦']
 ];
-// Non-fruit choices, so it does not guess a fruit when there is none
+// Non-vegetable choices, so it does not guess a vegetable when there is none
 const OTHERS = ['a person', 'a face', 'an empty hand', 'a room', 'a plain wall', 'a random household object', 'a blank screen'];
 
 const $ = id => document.getElementById(id);
@@ -82,7 +82,7 @@ async function loadModel() {
   const progress = p => { if (p.status === 'progress') $('model').textContent = `AI model: downloading ${Math.round(p.progress)}% (${p.file})`; };
   const tokenizer = await T.AutoTokenizer.from_pretrained(MODEL);
   const textModel = await T.CLIPTextModelWithProjection.from_pretrained(MODEL, { dtype: 'q8', progress_callback: progress });
-  const prompts = [...FRUITS.map(f => `a photo of a ${f[0]}`), ...OTHERS.map(o => `a photo of ${o}`)];
+  const prompts = [...VEGETABLES.map(f => `a photo of a ${f[0]}`), ...OTHERS.map(o => `a photo of ${o}`)];
   const { text_embeds } = await textModel(tokenizer(prompts, { padding: true, truncation: true }));
   textVectors = text_embeds.tolist().map(normalize);
   processor = await T.AutoProcessor.from_pretrained(MODEL);
@@ -106,7 +106,7 @@ function startModel() {
 
 // ---------- Teach mode: compares the colours in the middle of the picture ----------
 const NOTHING = -2;
-const STORE = 'fruitSamples';
+const STORE = 'vegetableSamples';
 let samples = [];
 try { samples = JSON.parse(localStorage.getItem(STORE)) || []; } catch {}
 
@@ -134,7 +134,7 @@ function features() {
 const similarity = (a, b) => a.reduce((sum, x, i) => sum + Math.min(x, b[i]), 0);
 
 function classifyTaught() {
-  if (!samples.length) { $('status').textContent = 'Teach a fruit first.'; return; }
+  if (!samples.length) { $('status').textContent = 'Teach a vegetable first.'; return; }
   const f = features();
   let best = null, score = 0;
   for (const p of samples) {
@@ -146,7 +146,7 @@ function classifyTaught() {
 }
 
 function updateLearned() {
-  const names = [...new Set(samples.map(p => p.i))].map(i => i === NOTHING ? 'No fruit' : FRUITS[i][0]);
+  const names = [...new Set(samples.map(p => p.i))].map(i => i === NOTHING ? 'No vegetable' : VEGETABLES[i][0]);
   $('learned').textContent = names.length ? 'Taught: ' + names.join(', ') : 'Nothing taught yet.';
 }
 
@@ -173,7 +173,7 @@ function speak(text) {
 }
 
 function show(i) {
-  current = FRUITS[i];
+  current = VEGETABLES[i];
   $('arabic').textContent = current[1];
   $('english').textContent = `${current[2]} ${current[0]}`;
   $('again').disabled = false;
@@ -195,23 +195,23 @@ async function classify() {
   const probs = exps.map(e => e / total);
   const best = probs.indexOf(Math.max(...probs));
 
-  if (best < FRUITS.length && probs[best] > 0.45) confirm(best, `Detected (${Math.round(probs[best] * 100)}% sure)`);
+  if (best < VEGETABLES.length && probs[best] > 0.45) confirm(best, `Detected (${Math.round(probs[best] * 100)}% sure)`);
   else clearResult();
 }
 
 function confirm(best, message) {
   hits = best === candidate ? hits + 1 : 1;
   candidate = best;
-  if (hits < 2) return;                    // same fruit twice = confirmed
+  if (hits < 2) return;                    // same vegetable twice = confirmed
   show(best);
-  if (spoken !== best) { speak(FRUITS[best][1]); spoken = best; }
+  if (spoken !== best) { speak(VEGETABLES[best][1]); spoken = best; }
   $('status').textContent = message;
 }
 
 function clearResult() {
   candidate = -1; hits = 0; spoken = -1; current = null;
   $('arabic').textContent = '؟';
-  $('english').textContent = 'Show a fruit to the camera';
+  $('english').textContent = 'Show a vegetable to the camera';
   $('again').disabled = true;
   $('status').textContent = 'Looking…';
 }
@@ -246,8 +246,8 @@ $('flip').onclick = async () => {
 };
 $('again').onclick = () => current && speak(current[1]);
 
-$('pick').add(new Option('🚫 No fruit (background)', NOTHING));
-FRUITS.forEach((f, i) => $('pick').add(new Option(`${f[2]} ${f[0]} — ${f[1]}`, i)));
+$('pick').add(new Option('🚫 No vegetable (background)', NOTHING));
+VEGETABLES.forEach((f, i) => $('pick').add(new Option(`${f[2]} ${f[0]} — ${f[1]}`, i)));
 updateLearned();
 
 $('learn').onclick = async () => {
@@ -257,7 +257,7 @@ $('learn').onclick = async () => {
   $('learn').disabled = true;
   samples = samples.filter(p => p.i !== i);
   for (let n = 1; n <= 8; n++) {
-    $('status').textContent = `Learning… ${n}/8. Turn the fruit slowly.`;
+    $('status').textContent = `Learning… ${n}/8. Turn the vegetable slowly.`;
     await new Promise(r => setTimeout(r, 300));
     samples.push({ i, f: features() });
   }
