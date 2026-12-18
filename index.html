@@ -3,281 +3,460 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arabic Vegetable Game</title>
+<title>Human Body Identifier Game</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, sans-serif; background:#10231a; color:#fff; text-align:center; padding:16px; }
-  h1 { font-size:1.6rem; margin:4px 0 12px; }
-  .stage { max-width:560px; margin:auto; }
-  video { width:220px; max-width:70%; aspect-ratio:1; object-fit:cover; border-radius:20px; background:#000; border:4px solid #3ddc84; }
-  .card { background:#fff; color:#10231a; border-radius:20px; padding:12px; margin:14px 0; }
-  #arabic { font-family:'Amiri','Traditional Arabic',serif; font-size:4rem; line-height:1.6; }
-  #english { font-size:1.1rem; color:#555; }
-  button { font-size:1rem; padding:12px 18px; margin:4px; border:0; border-radius:30px; background:#3ddc84; color:#10231a; font-weight:700; cursor:pointer; }
-  button:disabled { opacity:.5; }
-  select { font-size:1rem; padding:10px; border-radius:30px; max-width:100%; }
-  #status, #voiceNote, #model { font-size:.9rem; color:#bfe8cf; }
+  :root { --bg:#10223a; --card:#18314f; --accent:#ffcc29; --good:#3ddc97; --bad:#ff6b6b; --text:#f4f8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Tahoma,Arial,system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+  header { text-align:center; padding:14px 12px 4px; }
+  header h1 { margin:0; font-size:clamp(1.3rem,4vw,2rem); color:var(--accent); }
+  header p { margin:4px 0 0; opacity:.8; font-size:.95rem; }
+  .wrap { max-width:960px; margin:0 auto; padding:10px 12px 24px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:10px 0; }
+  button { font:inherit; font-weight:600; border:0; border-radius:12px; padding:10px 18px; cursor:pointer; background:var(--card); color:var(--text); border:2px solid #2d4d7a; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#1b2a40; border-color:var(--accent); }
+  button.active { background:#2d4d7a; border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .stage { position:relative; background:#000; border-radius:16px; overflow:hidden; aspect-ratio:4/3; box-shadow:0 8px 30px #0008; width:100%; max-width:420px; margin:0 auto; }
+  .banner .big { font-size:clamp(1.1rem,4.5vw,1.7rem) !important; }
+  .banner .small { font-size:.8rem !important; }
+  .overlay h2 { font-size:1.2rem !important; }
+  .overlay p { font-size:.85rem; }
+  canvas { width:100%; height:100%; display:block; }
+  video { display:none; }
+  .banner { position:absolute; left:0; right:0; top:0; padding:12px 14px; text-align:center; background:linear-gradient(#000c,#0000); pointer-events:none; }
+  .banner .big { font-size:clamp(1.4rem,5.5vw,2.6rem); font-weight:800; color:var(--accent); text-shadow:0 2px 8px #000; }
+  .banner .small { font-size:clamp(.85rem,2.4vw,1.1rem); opacity:.9; }
+  .hud { position:absolute; left:10px; right:10px; bottom:10px; display:flex; justify-content:space-between; gap:8px; pointer-events:none; font-weight:700; }
+  .hud span { background:#000a; padding:6px 12px; border-radius:10px; }
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; padding:20px; background:#10223ae6; }
+  .overlay h2 { margin:0; font-size:clamp(1.3rem,4vw,2rem); color:var(--accent); }
+  .overlay p { margin:0; max-width:520px; opacity:.9; }
+  .hidden { display:none !important; }
+  .legend { margin-top:12px; background:var(--card); border-radius:12px; padding:12px 16px; font-size:.92rem; line-height:1.5; }
+  .legend b { color:var(--accent); }
+  .opt { display:flex; align-items:center; gap:6px; font-size:.95rem; }
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&display=swap" rel="stylesheet">
 </head>
 <body>
-<div class="stage">
-  <h1 dir="rtl" lang="ar">لُعْبَةُ الْخُضْرَوَات 🥕</h1>
-  <video id="video" autoplay playsinline muted></video>
-  <div class="card">
-    <div id="arabic" lang="ar" dir="rtl">؟</div>
-    <div id="english">Show a vegetable to the camera</div>
+<header>
+  <h1>🧍 Human Body Identifier</h1>
+  <p>Show your body to the camera — every body part is spoken aloud and written on screen.</p>
+</header>
+
+<div class="wrap">
+  <div class="toolbar">
+    <button id="btnExplore" class="active">👆 Touch &amp; Tell</button>
+    <button id="btnLearn">📖 Learn Mode</button>
+    <button id="btnPlay">🎯 Touch Game</button>
+    <button id="btnPrev">⏮ Prev</button>
+    <button id="btnNext">⏭ Next</button>
+    <label class="opt"><input type="checkbox" id="chkAll"> Show all parts</label>
+    <label class="opt"><input type="checkbox" id="chkSound" checked> 🔊 Voice</label>
+    <label class="opt">🌐 <select id="selLang" style="font:inherit;padding:6px 8px;border-radius:8px;">
+      <option value="ar" selected>العربية (Arabic)</option>
+      <option value="en">English</option>
+      <option value="both">Arabic + English</option>
+    </select></label>
   </div>
-  <button id="start">▶ Start camera</button>
-  <button id="flip" disabled>🔄 Switch camera</button>
-  <button id="again" disabled>🔊 Say again</button>
-  <p id="status">Press Start. The AI model loads in the background.</p>
-  <p id="model">AI model: loading…</p>
-  <button id="retry" hidden>↻ Retry AI download</button>
-  <p id="voiceNote"></p>
-  <div id="teach" class="card" hidden>
-    <b>Teach mode (works without the AI model)</b>
-    <p>1. Choose "No vegetable", point at the empty background and press Teach.<br>
-       2. Choose a vegetable, hold it in the middle of the picture and press Teach.</p>
-    <select id="pick"></select>
-    <button id="learn">📸 Teach</button>
-    <button id="forget">🗑 Forget all</button>
-    <p id="learned"></p>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" width="640" height="480"></canvas>
+    <video id="vid" playsinline muted></video>
+    <div class="banner"><div class="big" id="bigText" dir="auto"></div><div class="small" id="smallText" dir="auto"></div></div>
+    <div class="hud"><span id="hudLeft"></span><span id="hudRight"></span></div>
+
+    <div class="overlay" id="startOverlay">
+      <h2>Ready to learn your body?</h2>
+      <p>Stand back so the camera can see you from head to knees (or toes). Your video stays on your device and is never uploaded.</p>
+      <button class="primary" id="btnStart">▶ Start Camera</button>
+      <p id="status" style="font-size:.9rem"></p>
+    </div>
+    <div class="overlay hidden" id="endOverlay">
+      <h2 id="endTitle">Time's up!</h2>
+      <p id="endText"></p>
+      <button class="primary" id="btnAgain">Play again</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <b>Touch &amp; Tell:</b> touch any part of your body with your hand — its name is shown in writing and spoken aloud.<br>
+    <b>Learn Mode:</b> each body part lights up on you, its name is shown in writing and spoken aloud. Stay in view for a few seconds to move to the next part (or use Prev / Next).<br>
+    <b>Touch Game:</b> the game says and writes a body part, e.g. "Touch your left knee". Touch it with your hand and hold for a moment. 60 seconds — how many can you get?<br>
+    <i>Note: you see yourself as in a mirror, so your left side appears on the left of the screen.</i>
+    <div id="voiceNote" style="color:#ffcc29;margin-top:6px"></div>
   </div>
 </div>
 
-<script type="module">
-let RawImage;          // the AI library is loaded later, so a failed download cannot stop the game
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+<script>
+(() => {
+  // ---------- Body part definitions ----------
+  // kp = MoveNet keypoint name; game = can be used as a touch target
+  const PARTS = [
+    { id:'nose',           label:'Nose',           kp:'nose',           game:true  },
+    { id:'left_eye',       label:'Left Eye',       kp:'left_eye',       game:true  },
+    { id:'right_eye',      label:'Right Eye',      kp:'right_eye',      game:true  },
+    { id:'left_ear',       label:'Left Ear',       kp:'left_ear',       game:true  },
+    { id:'right_ear',      label:'Right Ear',      kp:'right_ear',      game:true  },
+    { id:'left_shoulder',  label:'Left Shoulder',  kp:'left_shoulder',  game:true  },
+    { id:'right_shoulder', label:'Right Shoulder', kp:'right_shoulder', game:true  },
+    { id:'left_elbow',     label:'Left Elbow',     kp:'left_elbow',     game:true  },
+    { id:'right_elbow',    label:'Right Elbow',    kp:'right_elbow',    game:true  },
+    { id:'left_wrist',     label:'Left Hand',      kp:'left_wrist',     game:false },
+    { id:'right_wrist',    label:'Right Hand',     kp:'right_wrist',    game:false },
+    { id:'left_hip',       label:'Left Hip',       kp:'left_hip',       game:true  },
+    { id:'right_hip',      label:'Right Hip',      kp:'right_hip',      game:true  },
+    { id:'left_knee',      label:'Left Knee',      kp:'left_knee',      game:true  },
+    { id:'right_knee',     label:'Right Knee',     kp:'right_knee',     game:true  },
+    { id:'left_ankle',     label:'Left Foot',      kp:'left_ankle',     game:false },
+    { id:'right_ankle',    label:'Right Foot',     kp:'right_ankle',    game:false },
+  ];
+  const AR = { // [nominative, accusative] with harakat
+    nose:['الأَنْفُ','الأَنْفَ'],
+    left_eye:['العَيْنُ اليُسْرَى','العَيْنَ اليُسْرَى'], right_eye:['العَيْنُ اليُمْنَى','العَيْنَ اليُمْنَى'],
+    left_ear:['الأُذُنُ اليُسْرَى','الأُذُنَ اليُسْرَى'], right_ear:['الأُذُنُ اليُمْنَى','الأُذُنَ اليُمْنَى'],
+    left_shoulder:['الكَتِفُ اليُسْرَى','الكَتِفَ اليُسْرَى'], right_shoulder:['الكَتِفُ اليُمْنَى','الكَتِفَ اليُمْنَى'],
+    left_elbow:['المِرْفَقُ الأَيْسَرُ','المِرْفَقَ الأَيْسَرَ'], right_elbow:['المِرْفَقُ الأَيْمَنُ','المِرْفَقَ الأَيْمَنَ'],
+    left_wrist:['اليَدُ اليُسْرَى','اليَدَ اليُسْرَى'], right_wrist:['اليَدُ اليُمْنَى','اليَدَ اليُمْنَى'],
+    left_hip:['الوَرِكُ اليُسْرَى','الوَرِكَ اليُسْرَى'], right_hip:['الوَرِكُ اليُمْنَى','الوَرِكَ اليُمْنَى'],
+    left_knee:['الرُّكْبَةُ اليُسْرَى','الرُّكْبَةَ اليُسْرَى'], right_knee:['الرُّكْبَةُ اليُمْنَى','الرُّكْبَةَ اليُمْنَى'],
+    left_ankle:['القَدَمُ اليُسْرَى','القَدَمَ اليُسْرَى'], right_ankle:['القَدَمُ اليُمْنَى','القَدَمَ اليُمْنَى'],
+  };
+  PARTS.forEach(p => { p.ar = AR[p.id][0]; p.acc = AR[p.id][1]; });
+  const BONES = [
+    ['left_shoulder','right_shoulder'],['left_shoulder','left_elbow'],['left_elbow','left_wrist'],
+    ['right_shoulder','right_elbow'],['right_elbow','right_wrist'],['left_shoulder','left_hip'],
+    ['right_shoulder','right_hip'],['left_hip','right_hip'],['left_hip','left_knee'],
+    ['left_knee','left_ankle'],['right_hip','right_knee'],['right_knee','right_ankle'],
+    ['left_eye','right_eye'],['nose','left_eye'],['nose','right_eye'],['left_eye','left_ear'],['right_eye','right_ear']
+  ];
+  const MIN_SCORE = 0.3;
+  const GAME_SECONDS = 60;
+  const HOLD_MS = 500;
+  const LEARN_MS = 4000;
 
-// [English, Arabic, emoji] — add more vegetables here
-const VEGETABLES = [
-  ['tomato','طَمَاطِم','🍅'], ['potato','بَطَاطِس','🥔'], ['onion','بَصَل','🧅'],
-  ['garlic','ثُوم','🧄'], ['carrot','جَزَر','🥕'], ['cucumber','خِيَار','🥒'],
-  ['eggplant','بَاذِنْجَان','🍆'], ['cabbage','مَلْفُوف','🥬'], ['cauliflower','قَرْنَبِيط','🥦'],
-  ['okra','بَامِيَة','🌿'], ['green chilli','فِلْفِل حَارّ','🌶️'], ['bell pepper','فِلْفِل رُومِيّ','🫑'],
-  ['pumpkin','يَقْطِين','🎃'], ['spinach','سَبَانِخ','🥬'], ['beetroot','شَمَنْدَر','🟣'],
-  ['radish','فُجْل','⚪'], ['green bean','فَاصُولِيَا خَضْرَاء','🫛'], ['pea pod','بَازِلَّاء','🫛'],
-  ['ginger root','زَنْجَبِيل','🫚'], ['ear of corn','ذُرَة','🌽'], ['bitter gourd','قَرْع مُرّ','🥒'],
-  ['coriander leaves','كُزْبَرَة','🌿'], ['sweet potato','بَطَاطَا حُلْوَة','🍠'], ['broccoli','بْرُوكْلِي','🥦']
-];
-// Non-vegetable choices, so it does not guess a vegetable when there is none
-const OTHERS = ['a person', 'a face', 'an empty hand', 'a room', 'a plain wall', 'a random household object', 'a blank screen'];
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), vid = $('vid');
 
-const $ = id => document.getElementById(id);
-const video = $('video');
-const canvas = document.createElement('canvas');
-canvas.width = canvas.height = 336;
-const ctx = canvas.getContext('2d', { willReadFrequently: true });
-const MODEL = 'Xenova/clip-vit-base-patch32';
+  // ---------- State ----------
+  let detector = null, running = false, busy = false;
+  let kp = {};            // name -> {x,y,score} in mirrored canvas coords
+  let mode = 'learn';
+  const explore = { cand:null, since:0, cur:null, until:0 };
+  const learn = { i:0, visibleSince:0, spoken:false };
+  const game = { active:false, target:null, endAt:0, score:0, holdStart:0, nextAt:0, flash:null, lastTarget:null };
 
-let processor, visionModel, textVectors, aiReady = false, teaching = false;
-let facing = 'environment', stream, running = false;
-let candidate = -1, hits = 0, spoken = -1, current = null;
+  // ---------- Voice ----------
+  let lang = 'ar'; // 'ar' | 'en' | 'both'
+  const nm = p => lang === 'ar' ? p.ar : lang === 'en' ? p.label : p.ar + ' · ' + p.label;
+  const en = p => 'your ' + p.label.toLowerCase();
+  const T = (a, e) => lang === 'en' ? e : a;   // pick UI text by language
+  function speak(items) { // items: [[text, langCode], ...]
+    if (!$('chkSound').checked || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const voices = speechSynthesis.getVoices();
+    for (const [text, code] of items) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = code; u.rate = 0.85; u.pitch = 1.05;
+      const v = voices.find(v => v.lang.toLowerCase().replace('_', '-').startsWith(code.slice(0, 2).toLowerCase()));
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    }
+  }
+  function say2(arText, enText) {
+    const a = [];
+    if (lang !== 'en') a.push([arText, 'ar-SA']);
+    if (lang !== 'ar') a.push([enText, 'en-US']);
+    speak(a);
+  }
+  const sayLearn   = p => say2(p.ar, 'This is ' + en(p));
+  const sayTouch   = p => say2('المِسْ ' + p.acc, 'Touch ' + en(p));
+  const sayCorrect = p => say2('صَحِيح! ' + p.ar, 'Correct! This is ' + en(p));
 
-const normalize = v => { const n = Math.hypot(...v); return v.map(x => x / n); };
-
-async function loadModel() {
-  const T = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
-  RawImage = T.RawImage;
-  const progress = p => { if (p.status === 'progress') $('model').textContent = `AI model: downloading ${Math.round(p.progress)}% (${p.file})`; };
-  const tokenizer = await T.AutoTokenizer.from_pretrained(MODEL);
-  const textModel = await T.CLIPTextModelWithProjection.from_pretrained(MODEL, { dtype: 'q8', progress_callback: progress });
-  const prompts = [...VEGETABLES.map(f => `a photo of a ${f[0]}`), ...OTHERS.map(o => `a photo of ${o}`)];
-  const { text_embeds } = await textModel(tokenizer(prompts, { padding: true, truncation: true }));
-  textVectors = text_embeds.tolist().map(normalize);
-  processor = await T.AutoProcessor.from_pretrained(MODEL);
-  visionModel = await T.CLIPVisionModelWithProjection.from_pretrained(MODEL, { dtype: 'q8', progress_callback: progress });
-  aiReady = true;
-}
-
-function startModel() {
-  $('retry').hidden = true;
-  $('teach').hidden = true;
-  $('model').textContent = 'AI model: loading…';
-  loadModel()
-    .then(() => { $('model').textContent = 'AI model: ready ✅'; })
-    .catch(e => {
+  // ---------- Setup ----------
+  async function start() {
+    const status = $('status');
+    $('btnStart').disabled = true;
+    try {
+      status.textContent = 'Asking for camera permission…';
+      const stream = await navigator.mediaDevices.getUserMedia({ video:{ width:640, height:480, facingMode:'user' }, audio:false });
+      vid.srcObject = stream;
+      await vid.play();
+      cv.width = vid.videoWidth || 640; cv.height = vid.videoHeight || 480;
+      $('stage').style.aspectRatio = cv.width + '/' + cv.height;
+      status.textContent = 'Loading body-detection model (needs internet, first time only)…';
+      await tf.ready();
+      detector = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet,
+        { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING });
+      $('startOverlay').classList.add('hidden');
+      running = true;
+      setMode('explore');
+      loop();
+    } catch (e) {
       console.error(e);
-      $('model').textContent = 'AI model could not be downloaded (' + e.message + '). Use Teach mode below.';
-      $('retry').hidden = false;
-      $('teach').hidden = false;
-    });
-}
-
-// ---------- Teach mode: compares the colours in the middle of the picture ----------
-const NOTHING = -2;
-const STORE = 'vegetableSamples';
-let samples = [];
-try { samples = JSON.parse(localStorage.getItem(STORE)) || []; } catch {}
-
-const small = document.createElement('canvas');
-small.width = small.height = 64;
-const sctx = small.getContext('2d', { willReadFrequently: true });
-
-function features() {
-  const s = Math.min(video.videoWidth, video.videoHeight) * 0.6;
-  sctx.drawImage(video, (video.videoWidth - s) / 2, (video.videoHeight - s) / 2, s, s, 0, 0, 64, 64);
-  const d = sctx.getImageData(0, 0, 64, 64).data;
-  const h = new Array(18 * 3 + 4).fill(0);   // 18 hues x 3 strengths + 4 greys
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i] / 255, g = d[i+1] / 255, b = d[i+2] / 255;
-    const v = Math.max(r, g, b), c = v - Math.min(r, g, b);
-    const sat = v ? c / v : 0;
-    if (sat < 0.2 || v < 0.15) { h[54 + Math.min(3, Math.floor(v * 4))]++; continue; }
-    let hue = v === r ? (g - b) / c : v === g ? (b - r) / c + 2 : (r - g) / c + 4;
-    hue = (hue * 60 + 360) % 360;
-    h[Math.floor(hue / 20) * 3 + Math.min(2, Math.floor((sat - 0.2) / 0.27))]++;
+      $('btnStart').disabled = false;
+      status.textContent = 'Could not start: ' + (e.message || e) +
+        ' — please allow camera access and check your internet connection, then try again.';
+    }
   }
-  return h.map(x => Math.round(x / 4096 * 1000) / 1000);
-}
 
-const similarity = (a, b) => a.reduce((sum, x, i) => sum + Math.min(x, b[i]), 0);
-
-function classifyTaught() {
-  if (!samples.length) { $('status').textContent = 'Teach a vegetable first.'; return; }
-  const f = features();
-  let best = null, score = 0;
-  for (const p of samples) {
-    const v = similarity(f, p.f);
-    if (v > score) { score = v; best = p.i; }
+  // ---------- Detection loop ----------
+  async function loop() {
+    if (!running) return;
+    if (!busy && vid.readyState >= 2) {
+      busy = true;
+      try {
+        const poses = await detector.estimatePoses(vid, { flipHorizontal:false });
+        kp = {};
+        if (poses[0]) for (const k of poses[0].keypoints) kp[k.name] = { x: cv.width - k.x, y: k.y, score: k.score ?? 0 };
+      } catch (e) { console.error(e); }
+      busy = false;
+    }
+    update();
+    draw();
+    requestAnimationFrame(loop);
   }
-  if (best !== NOTHING && score > 0.65) confirm(best, `Detected (${Math.round(score * 100)}% colour match)`);
-  else clearResult();
-}
 
-function updateLearned() {
-  const names = [...new Set(samples.map(p => p.i))].map(i => i === NOTHING ? 'No vegetable' : VEGETABLES[i][0]);
-  $('learned').textContent = names.length ? 'Taught: ' + names.join(', ') : 'Nothing taught yet.';
-}
+  const visible = name => kp[name] && kp[name].score >= MIN_SCORE;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-async function openCamera() {
-  stream?.getTracks().forEach(t => t.stop());
-  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false });
-  video.srcObject = stream;
-  await video.play();
-  const track = stream.getVideoTracks()[0];
-  const zoom = track.getCapabilities?.().zoom;      // zoom out fully if the device supports it
-  if (zoom) track.applyConstraints({ advanced: [{ zoom: zoom.min }] }).catch(() => {});
-}
-
-function arabicVoice() {
-  return speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('ar'));
-}
-
-function speak(text) {
-  if (!('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ar-SA';
-  u.rate = 0.8;
-  const voice = arabicVoice();
-  if (voice) u.voice = voice;
-  speechSynthesis.speak(u);
-}
-
-function show(i) {
-  current = VEGETABLES[i];
-  $('arabic').textContent = current[1];
-  $('english').textContent = `${current[2]} ${current[0]}`;
-  $('again').disabled = false;
-}
-
-async function classify() {
-  if (!video.videoWidth) return;
-  if (!aiReady) return classifyTaught();
-  const s = Math.min(video.videoWidth, video.videoHeight);
-  ctx.drawImage(video, (video.videoWidth - s) / 2, (video.videoHeight - s) / 2, s, s, 0, 0, canvas.width, canvas.height);
-  const inputs = await processor(RawImage.fromCanvas(canvas));
-  const { image_embeds } = await visionModel(inputs);
-  const img = normalize(image_embeds.tolist()[0]);
-
-  const logits = textVectors.map(t => 100 * t.reduce((sum, x, k) => sum + x * img[k], 0));
-  const max = Math.max(...logits);
-  const exps = logits.map(l => Math.exp(l - max));
-  const total = exps.reduce((a, b) => a + b, 0);
-  const probs = exps.map(e => e / total);
-  const best = probs.indexOf(Math.max(...probs));
-
-  if (best < VEGETABLES.length && probs[best] > 0.45) confirm(best, `Detected (${Math.round(probs[best] * 100)}% sure)`);
-  else clearResult();
-}
-
-function confirm(best, message) {
-  hits = best === candidate ? hits + 1 : 1;
-  candidate = best;
-  if (hits < 2) return;                    // same vegetable twice = confirmed
-  show(best);
-  if (spoken !== best) { speak(VEGETABLES[best][1]); spoken = best; }
-  $('status').textContent = message;
-}
-
-function clearResult() {
-  candidate = -1; hits = 0; spoken = -1; current = null;
-  $('arabic').textContent = '؟';
-  $('english').textContent = 'Show a vegetable to the camera';
-  $('again').disabled = true;
-  $('status').textContent = 'Looking…';
-}
-
-async function loop() {
-  while (running) {
-    try { if (!teaching) await classify(); }
-    catch (e) { console.error(e); $('status').textContent = 'Recognition error: ' + e.message; }
-    await new Promise(r => setTimeout(r, 400));
+  // ---------- Modes ----------
+  function setMode(m) {
+    mode = m;
+    $('btnExplore').classList.toggle('active', m === 'explore');
+    $('btnLearn').classList.toggle('active', m === 'learn');
+    $('btnPlay').classList.toggle('active', m === 'play');
+    $('endOverlay').classList.add('hidden');
+    speechSynthesis && speechSynthesis.cancel();
+    if (m === 'learn') {
+      game.active = false;
+      learn.i = 0; learn.visibleSince = 0; learn.spoken = false;
+      $('btnPrev').disabled = $('btnNext').disabled = false;
+    } else if (m === 'explore') {
+      game.active = false;
+      explore.cand = null; explore.cur = null; explore.since = 0; explore.until = 0;
+      $('btnPrev').disabled = $('btnNext').disabled = true;
+    } else {
+      startGame();
+      $('btnPrev').disabled = true; $('btnNext').disabled = false;
+    }
   }
-}
 
-$('start').onclick = async () => {
-  speak('مَرْحَبًا');                        // the tap unlocks sound on phones
-  try {
-    await openCamera();
-  } catch (e) {
-    $('status').textContent = 'Camera not available: ' + e.message + '. Open the page via https or localhost and allow the camera.';
-    return;
+  function startGame() {
+    game.active = true; game.score = 0; game.flash = null; game.lastTarget = null;
+    game.endAt = performance.now() + GAME_SECONDS * 1000;
+    pickTarget();
   }
-  $('start').disabled = true;
-  $('start').textContent = 'Running';
-  $('flip').disabled = false;
-  if (!arabicVoice()) $('voiceNote').textContent = 'No Arabic voice found. If you hear nothing, add an Arabic text-to-speech voice in your device settings.';
-  running = true;
-  loop();
-};
-
-$('flip').onclick = async () => {
-  facing = facing === 'environment' ? 'user' : 'environment';
-  try { await openCamera(); } catch (e) { $('status').textContent = 'Could not switch camera: ' + e.message; }
-};
-$('again').onclick = () => current && speak(current[1]);
-
-$('pick').add(new Option('🚫 No vegetable (background)', NOTHING));
-VEGETABLES.forEach((f, i) => $('pick').add(new Option(`${f[2]} ${f[0]} — ${f[1]}`, i)));
-updateLearned();
-
-$('learn').onclick = async () => {
-  if (!video.videoWidth) { $('status').textContent = 'Press Start camera first.'; return; }
-  const i = Number($('pick').value);
-  teaching = true;
-  $('learn').disabled = true;
-  samples = samples.filter(p => p.i !== i);
-  for (let n = 1; n <= 8; n++) {
-    $('status').textContent = `Learning… ${n}/8. Turn the vegetable slowly.`;
-    await new Promise(r => setTimeout(r, 300));
-    samples.push({ i, f: features() });
+  function pickTarget() {
+    const pool = PARTS.filter(p => p.game && p !== game.lastTarget);
+    game.target = pool[Math.floor(Math.random() * pool.length)];
+    game.lastTarget = game.target;
+    game.holdStart = 0; game.nextAt = 0; game.flash = null;
+    sayTouch(game.target);
   }
-  try { localStorage.setItem(STORE, JSON.stringify(samples)); } catch {}
-  teaching = false;
-  $('learn').disabled = false;
-  $('status').textContent = 'Learned ✅';
-  updateLearned();
-};
-$('forget').onclick = () => {
-  samples = [];
-  try { localStorage.removeItem(STORE); } catch {}
-  updateLearned();
-  clearResult();
-};
-$('retry').onclick = startModel;
-startModel();
+  function endGame() {
+    game.active = false;
+    $('endTitle').textContent = lang === 'en' ? "Time's up! ⏰" : 'انْتَهَى الوَقْتُ! ⏰';
+    $('endText').textContent = lang === 'en' ? `You found ${game.score} body part${game.score === 1 ? '' : 's'}. Great job!`
+      : lang === 'ar' ? `النَّتِيجَةُ: ${game.score}` : `النَّتِيجَةُ: ${game.score} · Score: ${game.score}`;
+    $('endOverlay').classList.remove('hidden');
+    say2(`انْتَهَى الوَقْتُ! النَّتِيجَةُ ${game.score}`, `Time's up! You found ${game.score} body parts. Great job!`);
+  }
+
+  // ---------- Logic ----------
+  function update() {
+    const now = performance.now();
+    if (mode === 'learn') {
+      const part = PARTS[learn.i];
+      if (visible(part.kp)) {
+        if (!learn.visibleSince) learn.visibleSince = now;
+        if (!learn.spoken) { sayLearn(part); learn.spoken = true; }
+        if (now - learn.visibleSince > LEARN_MS) nextPart(1);
+      } else {
+        learn.visibleSince = 0; learn.spoken = false;
+      }
+    } else if (mode === 'explore') {
+      const sw = visible('left_shoulder') && visible('right_shoulder') ? dist(kp.left_shoulder, kp.right_shoulder) : 150;
+      const radius = Math.max(30, sw * 0.32);
+      let found = null;
+      for (const w of ['left_wrist', 'right_wrist']) {
+        if (!visible(w)) continue;
+        let best = null, bd = 1e9;
+        for (const q of PARTS) {
+          if (q.kp === w) continue;                         // the pointing hand itself
+          if (q.id === w.replace('wrist', 'elbow')) continue; // its own forearm
+          if (!visible(q.kp)) continue;
+          const d = dist(kp[w], kp[q.kp]);
+          if (d < bd) { bd = d; best = q; }
+        }
+        if (best && bd < radius) { found = best; break; }
+      }
+      if (found) {
+        if (explore.cand !== found) { explore.cand = found; explore.since = now; }
+        if (now - explore.since > 350 && explore.cur !== found) { explore.cur = found; sayLearn(found); }
+        if (explore.cur === found) explore.until = now + 2500;
+      } else explore.cand = null;
+      if (explore.cur && now > explore.until) explore.cur = null;
+    } else if (game.active) {
+      if (now > game.endAt) { endGame(); return; }
+      if (game.nextAt) { if (now > game.nextAt) pickTarget(); return; }
+      const t = game.target;
+      if (!visible(t.kp)) { game.holdStart = 0; return; }
+      const sw = visible('left_shoulder') && visible('right_shoulder')
+        ? dist(kp.left_shoulder, kp.right_shoulder) : 150;
+      const radius = Math.max(30, sw * 0.32);
+      const side = t.id.startsWith('left') ? 'left' : t.id.startsWith('right') ? 'right' : null;
+      let touching = false;
+      for (const w of ['left_wrist', 'right_wrist']) {
+        if (!visible(w)) continue;
+        if (t.id.endsWith('elbow') && w.startsWith(side)) continue; // own forearm doesn't count
+        // nearest candidate to this hand (excluding wrists and the hand's own elbow)
+        let best = null, bd = 1e9;
+        for (const p of PARTS) {
+          if (p.id.endsWith('wrist') || p.id.endsWith('ankle')) continue;
+          if (p.id === w.replace('wrist', 'elbow')) continue;
+          if (!visible(p.kp)) continue;
+          const d = dist(kp[w], kp[p.kp]);
+          if (d < bd) { bd = d; best = p; }
+        }
+        if (best === t && bd < radius) { touching = true; break; }
+      }
+      if (touching) {
+        if (!game.holdStart) game.holdStart = now;
+        if (now - game.holdStart >= HOLD_MS) {
+          game.score++;
+          game.nextAt = now + 2200;
+          game.flash = t;
+          sayCorrect(t);
+        }
+      } else game.holdStart = 0;
+    }
+  }
+  function nextPart(d) {
+    learn.i = (learn.i + d + PARTS.length) % PARTS.length;
+    learn.visibleSince = 0; learn.spoken = false;
+    speechSynthesis && speechSynthesis.cancel();
+  }
+
+  // ---------- Drawing ----------
+  function drawLabel(text, x, y, color = '#ffcc29', size = 20) {
+    ctx.font = `700 ${size}px "Segoe UI", Tahoma, Arial, sans-serif`;
+    const w = ctx.measureText(text).width + 16, h = size + 10;
+    let lx = x + 14, ly = y - h / 2;
+    if (lx + w > cv.width - 4) lx = x - 14 - w;      // keep label inside the picture
+    ly = Math.max(4, Math.min(cv.height - h - 4, ly));
+    ctx.fillStyle = '#000b'; ctx.beginPath(); ctx.roundRect(lx, ly, w, h, 8); ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(text, lx + 8, ly + h / 2 + 1);
+  }
+  function drawDot(p, color, r = 7, pulse = false) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, pulse ? r + 5 * Math.sin(performance.now() / 150) + 6 : r, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+  }
+
+  function draw() {
+    ctx.save();
+    ctx.translate(cv.width, 0); ctx.scale(-1, 1);       // mirror the video
+    ctx.drawImage(vid, 0, 0, cv.width, cv.height);
+    ctx.restore();
+    ctx.fillStyle = '#0a1a2e55'; ctx.fillRect(0, 0, cv.width, cv.height);
+
+    // skeleton
+    ctx.lineWidth = 4; ctx.strokeStyle = '#7fd1ff';
+    for (const [a, b] of BONES) {
+      if ($('chkAll').checked && visible(a) && visible(b)) { ctx.beginPath(); ctx.moveTo(kp[a].x, kp[a].y); ctx.lineTo(kp[b].x, kp[b].y); ctx.stroke(); }
+    }
+    const showAll = $('chkAll').checked;
+    const big = $('bigText'), small = $('smallText');
+    const hl = $('hudLeft'), hr = $('hudRight');
+
+    if (mode === 'learn') {
+      const cur = PARTS[learn.i];
+      for (const p of PARTS) {
+        if (!visible(p.kp)) continue;
+        const isCur = p === cur;
+        if (!showAll && !isCur) continue;
+        drawDot(kp[p.kp], isCur ? '#ffcc29' : '#3ddc97', isCur ? 9 : 6, isCur);
+        if (isCur) drawLabel(nm(p), kp[p.kp].x, kp[p.kp].y, '#ffcc29', 26);
+        else if (showAll) drawLabel(nm(p), kp[p.kp].x, kp[p.kp].y, '#3ddc97', 15);
+      }
+      big.textContent = nm(cur);
+      small.textContent = visible(cur.kp) ? (lang === 'ar' ? cur.ar : `This is ${en(cur)}`)
+        : T(`أَظْهِرْ ${cur.acc} لِلْكَامِيرَا`, `Move so the camera can see ${en(cur)}`);
+      hl.textContent = T(`الجُزْءُ ${learn.i + 1} مِنْ ${PARTS.length}`, `Part ${learn.i + 1} of ${PARTS.length}`);
+      hr.textContent = '';
+    } else if (mode === 'explore') {
+      const cur = explore.cur;
+      for (const q of PARTS) {
+        if (!visible(q.kp)) continue;
+        const isC = q === cur;
+        if (!showAll && !isC) continue;
+        drawDot(kp[q.kp], isC ? '#ffcc29' : '#7fd1ff', isC ? 9 : 6, isC);
+        if (isC) drawLabel(nm(q), kp[q.kp].x, kp[q.kp].y, '#ffcc29', 26);
+        else drawLabel(nm(q), kp[q.kp].x, kp[q.kp].y, '#7fd1ff', 13);
+      }
+      big.textContent = cur ? nm(cur) : T('المِسْ جُزْءًا مِنْ جِسْمِكَ', 'Touch a part of your body');
+      small.textContent = cur ? (lang === 'ar' ? '' : `This is ${en(cur)}`)
+        : T('بِيَدِكَ وَسَأَقُولُ لَكَ اسْمَهُ', 'with your hand and I will tell you its name');
+      hl.textContent = ''; hr.textContent = '';
+    } else if (game.active) {
+      const t = game.target;
+      for (const p of PARTS) {
+        if (!visible(p.kp)) continue;
+        const isT = p === t;
+        if (!showAll && !isT && game.flash !== p) continue;
+        drawDot(kp[p.kp], game.flash === p ? '#3ddc97' : isT && !game.nextAt ? '#ffcc29' : '#7fd1ff', 6, game.flash === p);
+        if (game.flash === p) drawLabel(nm(p) + ' ✔', kp[p.kp].x, kp[p.kp].y, '#3ddc97', 28);
+        else if (showAll && !isT) drawLabel(nm(p), kp[p.kp].x, kp[p.kp].y, '#7fd1ff', 13);
+      }
+      if (game.nextAt) { big.textContent = `✔ ${nm(t)}`; small.textContent = T('صَحِيح!', 'Correct!'); }
+      else {
+        big.textContent = lang === 'en' ? `Touch your ${t.label}` : lang === 'ar' ? `المِسْ ${t.acc}` : `المِسْ ${t.acc} · Touch your ${t.label}`;
+        small.textContent = visible(t.kp) ? T('ضَعْ يَدَكَ عَلَيْهِ وَاثْبُتْ…', 'Hold your hand on it…') : T(`أَظْهِرْ ${t.acc} لِلْكَامِيرَا`, `Show ${en(t)} to the camera`);
+        if (game.holdStart) {          // progress ring while holding
+          const f = Math.min(1, (performance.now() - game.holdStart) / HOLD_MS);
+          ctx.beginPath(); ctx.arc(kp[t.kp].x, kp[t.kp].y, 26, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2);
+          ctx.lineWidth = 6; ctx.strokeStyle = '#3ddc97'; ctx.stroke();
+        }
+      }
+      hl.textContent = T('النَّتِيجَةُ: ', 'Score: ') + game.score;
+      hr.textContent = `⏱ ${Math.max(0, Math.ceil((game.endAt - performance.now()) / 1000))}s`;
+    } else {
+      big.textContent = ''; small.textContent = ''; hl.textContent = `Score: ${game.score}`; hr.textContent = '';
+    }
+    if (!Object.keys(kp).length) small.textContent = T('لا أَرَاكَ بَعْدُ، اِرْجِعْ إِلَى الخَلْفِ قَلِيلًا', 'I cannot see you yet — step back into the camera view.');
+  }
+
+  // ---------- Events ----------
+  $('btnStart').onclick = start;
+  $('btnExplore').onclick = () => setMode('explore');
+  $('btnLearn').onclick = () => setMode('learn');
+  $('btnPlay').onclick = () => setMode('play');
+  $('btnAgain').onclick = () => setMode('play');
+  $('btnPrev').onclick = () => { if (mode === 'learn') nextPart(-1); };
+  $('btnNext').onclick = () => {
+    if (mode === 'learn') nextPart(1);
+    else if (game.active) pickTarget();
+  };
+  $('btnPrev').disabled = $('btnNext').disabled = true;
+  $('selLang').onchange = () => {
+    lang = $('selLang').value; speechSynthesis.cancel(); learn.spoken = false;
+    if (game.active && !game.nextAt) sayTouch(game.target);
+  };
+  function checkVoice() {
+    const v = speechSynthesis.getVoices();
+    $('voiceNote').textContent = (v.length && !v.some(x => x.lang.toLowerCase().startsWith('ar')))
+      ? '⚠ No Arabic voice found on this device. Install an Arabic voice in your system settings (Windows: Settings → Time & language → Speech) so the names can be spoken in Arabic. The Arabic text is still shown.' : '';
+  }
+  speechSynthesis.onvoiceschanged = checkVoice; setTimeout(checkVoice, 1500);
+  $('chkSound').onchange = () => { if (!$('chkSound').checked) speechSynthesis.cancel(); };
+})();
 </script>
 </body>
 </html>
